@@ -1,0 +1,10 @@
+i,cc,busy_hour,evening_share,degr_med,rtt_ratio,verdict
+0,SG,21,39.0,1.253,0.829,no-congestion
+1,VN,11,23.9,0.617,0.584,implausible-timing
+2,TH,21,35.9,0.893,1.021,congestion
+3,MY,20,36.1,0.673,1.015,congestion
+4,PH,20,39.2,0.464,1.433,congestion
+5,KH,12,30.9,0.846,1.051,implausible-timing
+6,LA,20,29.2,0.596,1.07,congestion
+7,ID,20,34.2,0.732,1.088,congestion
+8,MM,21,37.0,0.583,1.098,congestion

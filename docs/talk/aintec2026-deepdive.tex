@@ -1,0 +1,780 @@
+% AINTEC 2026 poster P2 -- deep-dive deck for one-to-one talks at the poster.
+% Not presented on stage: open it on a laptop and jump from the index slide.
+% Same visual system as aintec2026-lightning.tex. Topic-only headings; captions carry method facts.
+% Build:  cd docs/talk && python3 ../../scripts/build_talk_data.py && pdflatex aintec2026-deepdive.tex (x2)
+% Every plotted or tabulated number comes from data/*.csv (written by scripts/build_talk_data.py)
+% or from paper.tex wording. Slides marked SUPPLEMENTARY show analyses that are not in paper.tex.
+% Reference numbers [1]-[6] match the poster; [7]+ are extra for this deck.
+\documentclass[aspectratio=169,9pt]{beamer}
+\usetheme[progressbar=none,numbering=fraction]{metropolis}
+\usepackage[sfdefault,lining]{FiraSans}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs,amsmath,amssymb,tabularx,array,colortbl}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\usepackage{pgfplots,pgfplotstable}
+\usepgfplotslibrary{groupplots}
+\usetikzlibrary{positioning,calc,arrows.meta,fit,shapes.geometric}
+\pgfplotsset{compat=1.18}
+
+\definecolor{ookla}{HTML}{3F4BB8}
+\definecolor{ndt}{HTML}{F5792A}
+\definecolor{ndtlight}{HTML}{FAC4A0}
+\definecolor{both}{HTML}{969CBE}
+\definecolor{ink}{HTML}{1B1F4B}
+\definecolor{muted}{HTML}{5A6190}
+\definecolor{grid}{HTML}{E3E7FB}
+\definecolor{pass}{HTML}{2E7D32}
+\definecolor{warn}{HTML}{B3261E}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{frametitle}{fg=ink,bg=white}
+\setbeamercolor{button}{bg=grid,fg=ink}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamertemplate{frametitle}{\vspace*{6pt}\begin{minipage}{\textwidth}\raggedright\insertframetitle\end{minipage}\par\vspace{3pt}{\color{grid}\rule{\textwidth}{0.8pt}}}
+\setbeamertemplate{frame footer}{\hyperlink{index}{\color{muted}$\leftarrow$ index}\quad\color{muted}AINTEC 2026 $\cdot$ Poster P2 $\cdot$ deep dive}
+
+\newcommand{\capt}[1]{\par\vspace{3pt}{\raggedright\scriptsize\color{muted}#1\par}}
+\newcommand{\refs}[1]{\vfill{\tiny\color{muted}#1}}
+\newcommand{\fig}[1]{\textbf{\color{ink}Fig.~#1}}
+\newcommand{\code}[1]{{\ttfamily\footnotesize #1}}
+\newcommand{\supp}{\hfill{\scriptsize\color{ndt}\fbox{SUPPLEMENTARY $\cdot$ not in paper}}}
+\newcommand{\sect}[2]{\hypertarget{#1}{}{\color{muted}\scriptsize #2}\par}
+\newcommand{\ask}[1]{{\color{warn}\textbf{Open:} #1}}
+
+\pgfplotsset{
+  tech/.style={
+    axis line style={muted}, tick style={muted}, tick label style={font=\scriptsize,color=ink},
+    label style={font=\scriptsize,color=ink}, title style={font=\small\bfseries,color=ink},
+    major grid style={grid},
+  },
+}
+\pgfplotstableset{
+  col sep=comma, string type,
+  every head row/.style={before row=\toprule, after row=\midrule},
+  every last row/.style={after row=\bottomrule},
+}
+\tikzset{
+  annot/.style={font=\scriptsize,color=ink,align=left},
+  ds/.style={cylinder,shape border rotate=90,aspect=0.16,draw=#1,line width=0.9pt,fill=#1!7,
+    minimum width=2.35cm,minimum height=1.45cm,align=center,font=\scriptsize,inner sep=1pt},
+  flow/.style={-{Stealth[length=4pt]},muted,line width=0.7pt},
+  idx/.style={draw=#1,line width=0.7pt,rounded corners=3pt,fill=#1!6,align=left,font=\scriptsize,
+    text width=3.6cm,minimum height=1.55cm,inner sep=4pt,anchor=north west},
+}
+
+\begin{document}
+
+% =============================================================== title
+\begin{frame}[plain]
+\centering\vfill
+{\LARGE\bfseries Internet Landscape Study of\\[2pt] Southeast Asian Countries\par}
+\vspace{6pt}
+{\large\color{ndt}\bfseries Deep dive: every step, number and caveat\par}
+\vspace{8pt}
+{\normalsize\color{muted}Ookla Open Data + M-Lab NDT7 $\cdot$ 9 countries $\cdot$ province $\times$ quarter $\cdot$ Q1\,2023--Q4\,2025\par}
+\vspace{16pt}
+{\small Chissanupun Athiwarikanon $\cdot$ Kunanont Malayanont $\cdot$ Pakkapon Pattanakul $\cdot$ Sukumal Kitisin\\[2pt]
+Kasetsart University, Thailand $\cdot$ AINTEC 2026, Poster P2\par}
+\vfill
+\includegraphics[height=0.9cm]{../poster/logos/cnc-logo-transparent.png}\hspace{6mm}%
+\includegraphics[height=0.9cm]{../poster/logos/ku-logo-transparent.png}\hspace{6mm}%
+\includegraphics[height=0.9cm]{../poster/logos/aintec-logo-transparent.png}
+\vspace{6pt}
+\end{frame}
+
+% =============================================================== index
+\begin{frame}{Index}
+\hypertarget{index}{}
+\centering
+\begin{tikzpicture}[x=4.05cm,y=-1.85cm]
+  \node[idx=ookla] at (0,0) {\hyperlink{s-mot}{\textbf{A. Motivation}}\\[1pt] rank vs survey gap, scope};
+  \node[idx=ookla] at (1,0) {\hyperlink{s-data}{\textbf{B. Data}}\\[1pt] two sources, coverage, test-count funnel};
+  \node[idx=ookla] at (2,0) {\hyperlink{s-pipe}{\textbf{C. Pipelines}}\\[1pt] Ookla, NDT7, boundaries, reliability filter};
+  \node[idx=ndt]   at (0,1) {\hyperlink{s-thr}{\textbf{D. Thresholds \& metric}}\\[1pt] primary sources, pass rate, RTT};
+  \node[idx=ndt]   at (1,1) {\hyperlink{s-res}{\textbf{E. Application results}}\\[1pt] pass rate, trend, bottleneck, latency};
+  \node[idx=ndt]   at (2,1) {\hyperlink{s-speed}{\textbf{F. Speed \& operators}}\\[1pt] capital, maps, mobile, growth, ISPs};
+  \node[idx=muted] at (0,2) {\hyperlink{s-rob}{\textbf{G. Robustness}}\\[1pt] sensitivity, source agreement, statistics};
+  \node[idx=muted] at (1,2) {\hyperlink{s-peak}{\textbf{H. Peak hour}}\\[1pt] busy-hour congestion (supplementary)};
+  \node[idx=muted] at (2,2) {\hyperlink{s-lim}{\textbf{I. Limits \& refs}}\\[1pt] limitations, open questions, ethics, references};
+\end{tikzpicture}
+\capt{Click a box to jump. Every slide has ``$\leftarrow$ index'' bottom left. \hyperlink{s-app}{Appendix}: Myanmar scatter, numbers cheat sheet.
+{\color{ndt}SUPPLEMENTARY} = analysis done for this project but not in paper.tex (team decision pending).}
+\end{frame}
+
+% =============================================================== A. motivation
+\begin{frame}{The gap: rankings vs user experience}
+\sect{s-mot}{A. Motivation}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\textbf{Two numbers that disagree (Thailand)}
+\begin{itemize}\small
+  \item \textbf{12th worldwide} for fixed broadband, Ookla Speedtest Global Index, June 2026 [2]
+  \item \textbf{81\% of 2,924} respondents had connection problems, mostly slow and dropping connections, Thailand Consumer Council survey, 2023 [13]
+\end{itemize}
+\vspace{4pt}
+\textbf{Why both can be true}
+\begin{itemize}\small
+  \item A rank is one national number; experience depends on \emph{where} you are and \emph{what} you run
+  \item ISP-side data is private, per operator, not comparable across ISPs or countries
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textbf{What we do instead}
+\begin{itemize}\small
+  \item Customer-side open data: Ookla Open Data [2] and M-Lab NDT7 [3]
+  \item 9 countries: SG, VN, TH, MY, PH, KH, LA, ID, MM
+  \item Unit: \textbf{province $\times$ quarter}, Q1\,2023--Q4\,2025 (12 quarters)
+  \item Question asked per province-quarter: is it good enough for \textbf{voice, HD video, UHD video, cloud gaming}? [1]
+  \item Two sources kept separate, compared side by side, \textbf{never pooled}
+\end{itemize}
+\end{column}
+\end{columns}
+\capt{Wording follows paper.tex \S1. The Consumer Council figure is a survey of users, not a measurement; we use it only to motivate the question.}
+\end{frame}
+
+% =============================================================== B. data
+\begin{frame}{Two sources, two measurement designs}
+\sect{s-data}{B. Data}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}lYY@{}}
+\toprule
+ & \textbf{\color{ookla}Ookla Open Data [2]} & \textbf{\color{ndt}M-Lab NDT7 [3]} \\
+\midrule
+Unit released      & quarterly tile, z16 quadkey ($\sim$600\,m $\times$ 600\,m) & one row per test \\
+Fields we use      & mean download, upload, latency, test count per tile & download throughput, MinRTT, client geo, IP \\
+Server placement   & often inside the access ISP (on-net) [7] & off-net; for SEA mostly abroad$^\ast$ \\
+TCP streams        & multiple parallel streams, skips slow start [7] & single stream, BBR where supported [9] \\
+What it estimates  & capacity of the last mile & end-to-end path a single app flow sees \\
+Latency meaning    & RTT to a nearby server & RTT to an M-Lab server, often abroad for SEA \\
+Access             & Parquet on Amazon S3 & BigQuery, \code{measurement-lab.ndt.unified\_downloads} \\
+Available since    & Q1\,2019 & 2020-02-18 \\
+\bottomrule
+\end{tabularx}
+\capt{Consequence: NDT7 speeds are systematically lower than Ookla for the same place [7]. We therefore compare \emph{within} a source (country vs country) and check whether both sources agree on the ranking, never subtract one from the other. $^\ast$Our server analysis (\code{notebooks/ndt7/mlab\_server.ipynb}): Thai tests go to Singapore (52.9\%) and Hong Kong, Myanmar's to Chennai; only the Philippines is mostly domestic (94.6\% Manila).}
+\end{frame}
+
+\begin{frame}{Coverage per country (fixed broadband)}
+\centering
+\pgfplotstabletypeset[
+  columns={cc,o_prov,o_rows,o_tests_m,n_prov,n_rows,n_tests_m},
+  columns/cc/.style={column name=Country, column type=l},
+  columns/o_prov/.style={column name={\color{ookla}Ookla prov.}, column type=r},
+  columns/o_rows/.style={column name={\color{ookla}prov.-quarters}, column type=r},
+  columns/o_tests_m/.style={column name={\color{ookla}tests (M)}, column type=r},
+  columns/n_prov/.style={column name={\color{ndt}NDT7 prov.}, column type=r},
+  columns/n_rows/.style={column name={\color{ndt}prov.-quarters}, column type=r},
+  columns/n_tests_m/.style={column name={\color{ndt}tests (M)}, column type=r},
+  font=\footnotesize,
+]{data/coverage.csv}
+\capt{Reliable fixed-broadband province-quarters only (the rows every result uses). Ookla: 3,222 rows, 174.3\,M tests. NDT7: 2,539 rows, 284.7\,M tests.
+\textbf{Thin NDT7 coverage in Cambodia and Laos:} 7 provinces each, 33 and 37 province-quarters, Laos only $\sim$40k tests. NDT7 results for KH and LA rest on a few provinces (mostly the capital); read them with care.
+Myanmar Ookla: 150 of 14$\times$12 = 168 province-quarters (10.7\% missing).}
+\end{frame}
+
+\begin{frame}{Where the headline test counts come from}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\textbf{\color{ookla}Ookla: 229.4\,M tests}
+\begin{itemize}\small
+  \item Fixed 174.3\,M + mobile 55.1\,M, reliable province-quarters, 9 countries, 12 quarters
+  \item Largest: Indonesia 74.2\,M (fixed+mobile)
+  \item Smallest: Laos 875,799
+  \item Reproduces exactly from \code{data/exports/ookla\_*}
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textbf{\color{ndt}M-Lab NDT7: 760.6\,M tests}
+\begin{itemize}\small
+  \item 760.6\,M = total returned by the BigQuery pull (paper \S4)
+  \item 434.1\,M download tests mapped to a province (boundary check)
+  \item 398.5\,M in the fixed + mobile province exports
+  \item 284.7\,M fixed broadband, reliable province-quarters
+  \item Largest: Indonesia 367.2\,M; smallest: Laos 139,693 (paper)
+\end{itemize}
+\end{column}
+\end{columns}
+\vspace{6pt}
+\ask{the 760.6\,M $\to$ 434.1\,M step (uploads? hosting/proxy removed? cleaning?) is not reproducible from the exports alone. Ask the team before quoting a breakdown.}
+\capt{Safe answer at the poster: ``990\,M tests were pulled; every result uses only reliable fixed-broadband province-quarters, 174\,M Ookla and 285\,M NDT7 tests.''}
+\end{frame}
+
+% =============================================================== C. pipelines
+\begin{frame}{Data pipeline overview}
+\sect{s-pipe}{C. Pipelines}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  op/.style={draw=ink,line width=0.6pt,fill=white,minimum width=2.0cm,minimum height=1.0cm,align=center,font=\scriptsize,inner sep=2pt},
+  e/.style={-{Stealth[length=4pt]},ink,line width=0.6pt},
+  u/.style={font=\tiny\ttfamily,color=muted,above=1pt,midway},
+  ]
+  \node[ds=ookla] (o0) at (0,1.2) {\textbf{Ookla}\\\textbf{Open Data}\\229.4\,M tests};
+  \node[op] (o1) at (3.2,1.2) {\textbf{bbox clip}\\[1pt]{\tiny 9 countries}};
+  \node[op] (o2) at (6.2,1.2) {\textbf{spatial join}\\[1pt]{\tiny\ttfamily PIP(tile, ADM1)}};
+  \node[op] (o3) at (9.2,1.2) {\textbf{group by} $(p,q)$\\[1pt]{\tiny $\sum n\,d \,/\, \sum n$}};
+  \node[op] (o4) at (12.2,1.2) {\textbf{filter}\\[1pt]{\tiny\ttfamily tests$\geq$100 $\wedge$}\\{\tiny\ttfamily n\_tiles$\geq$5}};
+  \node[font=\tiny\ttfamily,color=muted,anchor=north] at (0,0.4) {s3://ookla-open-data/parquet};
+  \node[ds=ndt] (n0) at (0,-1.35) {\textbf{M-Lab}\\\textbf{NDT7}\\760.6\,M tests};
+  \node[op] (n1) at (3.2,-1.35) {\textbf{clean}\\[1pt]{\tiny\ttfamily tput>0 $\wedge$ dur>0}};
+  \node[op] (n2) at (6.2,-1.35) {\textbf{IP enrich}\\[1pt]{\tiny ip-api: ASN, mobile/}\\{\tiny hosting $\to$ keep fixed}};
+  \node[op] (n3) at (9.2,-1.35) {\textbf{spatial join}\\[1pt]{\tiny\ttfamily PIP(client, GADM4.1)}\\{\tiny\ttfamily + sjoin\_nearest}};
+  \node[op] (n4) at (12.2,-1.35) {\textbf{group by + filter}\\[1pt]{\tiny $(p,q)$,}\\{\tiny\ttfamily tests$\geq$100}};
+  \node[font=\tiny\ttfamily,color=muted,anchor=north] at (0,-2.15) {measurement-lab.ndt.unified\_downloads};
+  \draw[e] (o0) -- node[u]{tiles} (o1);  \draw[e] (o1) -- node[u]{tiles} (o2);
+  \draw[e] (o2) -- node[u]{tile, $p$} (o3); \draw[e] (o3) -- node[u]{$(p,q)$} (o4);
+  \draw[e] (n0) -- node[u]{tests} (n1);  \draw[e] (n1) -- node[u]{tests} (n2);
+  \draw[e] (n2) -- node[u]{fixed} (n3); \draw[e] (n3) -- node[u]{test, $p$} (n4);
+  \node[draw=ink,line width=0.8pt,inner sep=3pt,font=\tiny\ttfamily,anchor=west] (t) at (14.3,-0.07) {%
+    \renewcommand{\arraystretch}{1.05}%
+    \begin{tabular}{@{}l@{\hspace{6pt}}l@{}}
+      \multicolumn{2}{@{}l}{\normalfont\scriptsize\bfseries province\_quarter} \\ \hline
+      province & STRING \\ quarter & STRING \\ avg\_d\_mbps & FLOAT \\ avg\_u\_mbps & FLOAT \\
+      avg\_lat\_ms\_wt & FLOAT \\ total\_tests & INT \\ n\_tiles & INT \\ is\_reliable & BOOL
+    \end{tabular}};
+  \draw[e] (o4.east) -- node[u,pos=0.4]{3,222} (o4.east -| t.west);
+  \draw[e] (n4.east) -- node[u,pos=0.4]{2,539} (n4.east -| t.west);
+\end{tikzpicture}}
+\capt{\fig{1}: Two independent pipelines, one output schema; sources are never pooled. Row counts are reliable fixed-broadband province-quarters.}
+\end{frame}
+
+\begin{frame}{Ookla pipeline, step by step}
+\small
+\begin{enumerate}
+  \item \textbf{Download} quarterly fixed and mobile tile Parquet files, Q1\,2023--Q4\,2025, from S3 [2].
+  \item \textbf{Bounding box} per country from the geoBoundaries ADM1 layer [10]: drop tiles outside it (cheap pre-filter).
+  \item \textbf{Point-in-polygon}: tile centroid $\to$ province (ADM1 polygon of that country).
+  \item \textbf{Aggregate} to province-quarter with a test-weighted mean, so a tile with 2,000 tests counts more than one with 5:
+  \[ d_{p,q} = \frac{\sum_{t \in (p,q)} n_t\, d_t}{\sum_{t\in(p,q)} n_t}, \qquad \ell_{p,q}\ \text{likewise} \]
+  \item \textbf{Reliability filter}: keep $(p,q)$ only if \code{total\_tests} $\geq 100$ \textbf{and} \code{n\_tiles} $\geq 5$.
+\end{enumerate}
+\capt{Example of why weighting matters: tiles of 99\,Mbps (1,000 tests) and 10\,Mbps (10 tests) give 98\,Mbps weighted vs 55\,Mbps unweighted.
+Gaps: Vietnam and Cambodia miss some mobile province-quarters (small areas, few tests); Myanmar misses 10.7\% of broadband and 22\% of mobile province-quarters (paper \S5).
+Myanmar: Naypyitaw is folded into Mandalay (no separate ADM1 feature).}
+\end{frame}
+
+\begin{frame}{NDT7 pipeline, step by step}
+\small
+\begin{enumerate}
+  \item \textbf{Query} each country's tests from BigQuery [3] (\code{unified\_downloads}), Q1\,2023--Q4\,2025.
+  \item \textbf{Clean}: drop throughput $\leq 0$ or duration $\leq 0$.
+  \item \textbf{IP enrichment} with ip-api.com [12]: \code{mobile}, \code{hosting}, \code{proxy} flags and ASN per client IP.
+  \begin{itemize}\footnotesize
+    \item mobile flag $\to$ cellular; hosting/proxy $\to$ cloud, not a household; the rest $\to$ fixed broadband
+    \item Indonesia: one lookup per IP would take $\sim$27 days; we sample \textbf{5 IPs per block} $\to$ $\sim$11.5\,h. Test records themselves are not sampled.
+  \end{itemize}
+  \item \textbf{Operators by ASN}, not M-Lab's ISP-name field: one operator appears under hundreds of spellings, names go stale.
+  \item \textbf{Point-in-polygon} of client coordinates against GADM 4.1 [11]; points outside every polygon (coast) go to the nearest province (\code{sjoin\_nearest}).
+  \item \textbf{Aggregate} to province-quarter (test-weighted), keep $(p,q)$ with $\geq 100$ tests.
+\end{enumerate}
+\capt{NDT7 tests are also binned into tiles (paper \S4), but only \code{tests}$\geq$100 is applied: reliable NDT7 province-quarters can have a single tile. Client coordinates are M-Lab's IP geolocation, so province assignment is approximate; it is the dominant spatial error source for NDT7.}
+\end{frame}
+
+\begin{frame}{Boundary choice: does GADM vs geoBoundaries matter?}
+\begin{columns}[T]
+\begin{column}{0.5\textwidth}
+\small
+\textbf{The question}\\ Ookla uses geoBoundaries ADM1 [10]; NDT7 uses GADM 4.1 [11]. Could the different layers move results?
+\vspace{4pt}
+
+\textbf{The check} (\code{ndt7\_geoboundaries\_adm1\_mapping\_check.md})\\
+All NDT7 coordinates re-assigned to geoBoundaries ADM1 and every province-quarter rebuilt.
+\vspace{4pt}
+
+\textbf{Result}
+\begin{itemize}\small
+  \item \textbf{945,092 of 434,137,087} mapped download tests change province = \textbf{0.22\%}
+  \item Country totals and country means do not change at all (same records)
+  \item Largest shares moved: Malaysia 5.1\%, Vietnam 1.2\%, Philippines 0.4\%; all others $\leq$0.005\%
+\end{itemize}
+\end{column}
+\begin{column}{0.46\textwidth}
+\small
+\textbf{What this means}
+\begin{itemize}\small
+  \item Country-level results (pass rate, capital, latency) are unaffected
+  \item A handful of province values in MY, VN, PH shift
+  \item One real bug found: Myanmar's old export had duplicate Mandalay rows (Naypyitaw fold); the rebuild removes the double count
+\end{itemize}
+\vspace{6pt}
+\ask{why the two pipelines use different layers originally. Likely history (two team members); the check shows the effect is small.}
+\end{column}
+\end{columns}
+\end{frame}
+
+% =============================================================== D. thresholds
+\begin{frame}{Application requirements [1, Table 5]}
+\sect{s-thr}{D. Thresholds \& metric}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}lrrY@{}}
+\toprule
+Application & $B_a$ (bandwidth) & $L_a$ (latency) & Where the number comes from \\
+\midrule
+Voice        & $\geq$ 64\,Kbps & $\leq$ 200\,ms & 64\,Kbps: Table 5 of [1]. 200\,ms: mouth-to-ear limit for interactive voice in [1], based on ITU-T G.114 [4] \\
+Video (HD)   & $\geq$ 5\,Mbps  & few s           & Netflix recommendation, cited in [1] without a reference number [14] \\
+Video (UHD)  & $\geq$ 25\,Mbps & few s           & Netflix recommendation at the time of [1] [14] \\
+Cloud gaming & $\geq$ 44\,Mbps & $\leq$ 25\,ms & 44\,Mbps: average bitrate of a 4K Stadia stream, measured in [5]. 25\,ms: in a user study, 25\,ms of added delay already lowered in-game scores [6] \\
+\bottomrule
+\end{tabularx}
+\capt{``Few s'' = buffered video tolerates seconds of delay, so we apply no latency check to HD/UHD. We apply only the voice latency criterion in practice: 64\,Kbps is met everywhere.
+\textbf{Cloud gaming carries the argument}: both of its numbers come from peer-reviewed measurement, not vendor guidance.}
+\refs{[1] Lübben \& Misfeld 2022 \quad [4] ITU-T G.114 \quad [5] Di Domenico et al. 2021 \quad [6] Flinck Lindström et al. 2020 \quad [14] Netflix Help Center}
+\end{frame}
+
+\begin{frame}{What the primary sources actually say}
+\small
+\begin{tabularx}{\textwidth}{@{}p{2.6cm}Y@{}}
+\toprule
+\textbf{[1] Lübben \& Misfeld}, p.\,1 & ``\ldots voice applications require a mouth-to-ear latency below 200\,ms \ldots\ 44\,Mbps are reported for an UHD video stream and a negative impact on the user experience is measurable for a latency of about 25\,ms.'' They approximate latency with \textbf{half of the RTT} (p.\,16). \\
+\midrule
+\textbf{[5] Di Domenico}, \S4.4 & Stadia streams 720p / 1080p / 4K at an average of \textbf{11 / 29 / 44\,Mbit/s}, near-constant bitrate. 4K needs more than 44\,Mbit/s (\S4.5). GeForce Now peaks $\sim$45, PS Now $\leq$13. Testbed: Turin, 1\,Gbit/s FTTH, Wireshark/Tstat, tc-netem. \\
+\midrule
+\textbf{[6] Flinck Lindström}, \S3--4 & Steam Remote Play on a LAN; Clumsy adds 0, \textbf{25}, 50 \ldots\ 200\,ms; small user study, 2 fast-paced games (single- and multiplayer); 1--7 opinion scores + in-game score. At +25\,ms the median normalized in-game score is $\sim$0.9 of baseline; at +50\,ms $\sim$0.75. \textbf{No 25\,ms threshold is stated}; 25\,ms is the smallest step, and [1] reads it as the onset. \\
+\midrule
+\textbf{[4] ITU-T G.114} & One-way (mouth-to-ear) transmission time for voice. 200\,ms is [1]'s choice citing it; we have not opened G.114 itself, so attribute 200\,ms to [1]. \\
+\bottomrule
+\end{tabularx}
+\capt{Checked against the papers on 2026-11-23 (\code{docs/refs/citations.md} \S6f). Netflix now lists \textbf{15\,Mbps} for UHD; see the sensitivity slide.}
+\end{frame}
+
+\begin{frame}{Pass rate: definition}
+Pass rate of country $c$ for application $a$, over its reliable province-quarters $(p,q)$:
+\[
+  \mathrm{PR}_{c,a} \;=\; 100 \cdot \frac{\sum_{(p,q)\in c} n_{p,q}\;\mathbb{1}\!\left[d_{p,q} \ge B_a \,\wedge\, \ell_{p,q} \le L_a\right]}{\sum_{(p,q)\in c} n_{p,q}}
+\]
+\begin{columns}[T]
+\begin{column}{0.5\textwidth}
+\small
+\textbf{Read it as:} the share of a country's tests that sit in a province-quarter good enough for $a$.
+\begin{itemize}\small
+  \item Test-weighted: Jakarta (many tests) counts more than a remote province (few tests), like users do
+  \item 12 quarters pooled for the headline; per-quarter values on the trend slide
+  \item Checks download and latency only; \textbf{upload is not checked}
+\end{itemize}
+\end{column}
+\begin{column}{0.46\textwidth}
+\small
+\textbf{Worked example}\\ Province-quarter with $d$ = 50\,Mbps, $\ell$ = 30\,ms:
+\begin{itemize}\small
+  \item Voice, HD, UHD: pass
+  \item Cloud gaming: \textbf{fail} (30 > 25\,ms) though 50 $\geq$ 44
+\end{itemize}
+\textbf{RTT note}: Ookla latency is full RTT; [1] uses $\tfrac12$ RTT, so our latency check is \textbf{stricter} than [1].
+\end{column}
+\end{columns}
+\capt{$n_{p,q}$: tests; $d_{p,q}$: test-weighted mean download (Mbps); $\ell_{p,q}$: test-weighted mean latency (ms). A mean hides spread inside a province-quarter: a province that passes on average still has users below the line.}
+\end{frame}
+
+% =============================================================== E. application results
+\begin{frame}{Pass rate by application}
+\sect{s-res}{E. Application results}
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=0.9cm, yticklabels at=edge left},
+  tech, width=0.47\textwidth, height=5.1cm, enlargelimits=false, axis on top,
+  colormap={pr}{rgb255(0cm)=(253,236,222); rgb255(5cm)=(250,250,252); rgb255(10cm)=(140,150,225)},
+  point meta min=0, point meta max=100,
+  xtick={0,1,2,3}, x tick label style={font=\scriptsize\bfseries}, xticklabel pos=upper,
+  ytick={0,...,8}, yticklabels from table={data/passrate.csv}{cc}, y dir=reverse,
+  major tick length=0pt, minor tick length=0pt, axis line style={draw=none}, xmajorgrids=false, ymajorgrids=false,
+  nodes near coords, nodes near coords align=center,
+  nodes near coords style={font=\scriptsize,color=ink,/pgf/number format/.cd,fixed,precision=1},
+  table/col sep=comma]
+\nextgroupplot[title={(a) Ookla}, title style={yshift=12pt}, xticklabels={Voice,HD,UHD,Cloud gaming}]
+  \addplot[matrix plot*, mesh/cols=4, point meta=explicit] table[x=x,y=y,meta=ookla]{data/passrate_long.csv};
+\nextgroupplot[title={(b) M-Lab NDT7}, title style={yshift=12pt}, xticklabels={Voice,HD,UHD,Cloud gaming$^\dagger$}]
+  \addplot[matrix plot*, mesh/cols=4, point meta=explicit] table[x=x,y=y,meta=ndt7]{data/passrate_long.csv};
+\end{groupplot}
+\end{tikzpicture}
+\capt{\fig{2}: $\mathrm{PR}_{c,a}$ (\%), fixed broadband, 12 quarters pooled. Voice and HD pass nearly everywhere; the split appears at UHD and is sharpest for cloud gaming: SG, VN, TH, MY, PH $\geq$ 90\% in both sources; KH, LA, ID, MM 0--65\%.
+$^\dagger$NDT7 cloud gaming: $\geq$44\,Mbps only (servers mostly abroad, see the latency slide).}
+\end{frame}
+
+\begin{frame}{Cloud gaming per quarter: the lower group is catching up}
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.3cm},
+  tech, width=0.5\textwidth, height=5.0cm, ymin=-3, ymax=105, xmin=0, xmax=11,
+  xtick={0,4,8,11}, xticklabels={Q1\,23,Q1\,24,Q1\,25,Q4\,25}, ymajorgrids,
+  ylabel={$\mathrm{PR}$ cloud gaming (\%)}, table/col sep=comma, clip=false,
+  every axis plot/.append style={line width=1.1pt, mark=*, mark size=1.1pt},
+  legend style={font=\tiny,draw=none,fill=white,fill opacity=0.85,text opacity=1,at={(0.98,0.03)},anchor=south east,legend columns=1}]
+\nextgroupplot[title={(a) SG, VN, TH, MY, PH}]
+  \addplot[ookla] table[x=x,y=SG]{data/cg_quarterly.csv};
+  \addplot[ookla!60] table[x=x,y=VN]{data/cg_quarterly.csv};
+  \addplot[ink] table[x=x,y=TH]{data/cg_quarterly.csv};
+  \addplot[muted] table[x=x,y=MY]{data/cg_quarterly.csv};
+  \addplot[both] table[x=x,y=PH]{data/cg_quarterly.csv};
+  \legend{SG,VN,TH,MY,PH}
+  \node[annot,anchor=north west,color=muted] at (axis cs:0.2,40) {all five $\geq$ 88.9\% every quarter};
+\nextgroupplot[title={(b) KH, LA, ID, MM}]
+  \addplot[ndt] table[x=x,y=KH]{data/cg_quarterly.csv};
+  \addplot[ndt!55] table[x=x,y=LA]{data/cg_quarterly.csv};
+  \addplot[ookla] table[x=x,y=ID]{data/cg_quarterly.csv};
+  \addplot[ink] table[x=x,y=MM]{data/cg_quarterly.csv};
+  \legend{KH,LA,ID,MM}
+\end{groupplot}
+\end{tikzpicture}
+\capt{\fig{3}: Ookla cloud-gaming pass rate per quarter ($\geq$44\,Mbps and $\leq$25\,ms), fixed broadband. Pooled numbers hide a fast change: Cambodia and Laos go from $\sim$0 in 2023 to 87--100\% by 2025, Indonesia from 11.5--16\% in 2023 to 91.0\% in Q4\,2025. Myanmar stays at 0 in every quarter (paper \S6 wording).}
+\end{frame}
+
+\begin{frame}{Cloud gaming bottleneck: which requirement is missed \supp}
+\centering
+\begin{tikzpicture}
+\begin{axis}[tech, xbar stacked, width=0.78\textwidth, height=5.4cm, bar width=8pt,
+  xmin=0, xmax=100, xlabel={share of tests (\%)}, xmajorgrids,
+  ytick=data, yticklabels from table={data/bottleneck.csv}{cc}, y dir=reverse,
+  enlarge y limits=0.07, table/col sep=comma,
+  legend style={font=\scriptsize, draw=none, at={(0.5,1.03)}, anchor=south, legend columns=4},
+  nodes near coords={\pgfmathprintnumber[fixed,precision=1]{\pgfplotspointmeta}},
+  nodes near coords style={font=\tiny,color=white},
+  visualization depends on=x \as \rawx,
+  every node near coord/.append style={opacity={\rawx>8 ? 1 : 0}}]
+  \addplot[fill=ookla,draw=none] table[x=pass,y=i]{data/bottleneck.csv};
+  \addplot[fill=ndt,draw=none] table[x=bw_only,y=i]{data/bottleneck.csv};
+  \addplot[fill=ndtlight,draw=none] table[x=lat_only,y=i]{data/bottleneck.csv};
+  \addplot[fill=both,draw=none] table[x=both,y=i]{data/bottleneck.csv};
+  \legend{meets both, bandwidth only short, latency only short, both short}
+\end{axis}
+\end{tikzpicture}
+\capt{\fig{4}: Ookla, fixed broadband, test-weighted, 12 quarters pooled. Latency alone is short for at most 7.1\% of tests (PH) in any country. Where pass rates drop, it is bandwidth: KH 32.7\%, LA 33.0\%, ID 57.0\%, MM 71.1\% of tests miss 44\,Mbps only. Ookla picks nearby servers, so latency is a best case; a distant game server adds delay.}
+\end{frame}
+
+\begin{frame}{Latency: why NDT7 latency is not used for cloud gaming \supp}
+\centering
+\begin{tikzpicture}
+\begin{axis}[tech, ybar, width=0.86\textwidth, height=5.0cm, bar width=7pt,
+  ymin=0, ymax=145, ylabel={test-weighted mean latency (ms)}, ymajorgrids,
+  xtick=data, xticklabels from table={data/latency.csv}{cc}, enlarge x limits=0.07,
+  table/col sep=comma, legend style={font=\scriptsize,draw=none,at={(0.5,1.02)},anchor=south,legend columns=2}, area legend,
+  nodes near coords, nodes near coords style={font=\tiny,color=ink,/pgf/number format/.cd,fixed,precision=0}]
+  \addplot[fill=ookla,draw=none] table[x=i,y=ookla_lat]{data/latency.csv};
+  \addplot[fill=ndt,draw=none] table[x=i,y=ndt7_lat]{data/latency.csv};
+  \draw[warn,dashed,thick] (axis cs:-0.5,25) -- (axis cs:8.5,25) node[right,font=\tiny,warn]{25\,ms};
+  \legend{Ookla (nearby server), M-Lab NDT7 (servers mostly abroad)}
+\end{axis}
+\end{tikzpicture}
+\capt{\fig{5}: National test-weighted mean latency, fixed broadband, reliable province-quarters, 12 quarters pooled. Ookla: 5--33\,ms. NDT7: 36--132\,ms. The gap measures distance to the test server, not the access network: Thai NDT7 tests go to Singapore (52.9\%) and Hong Kong, Myanmar's to Chennai; only PH is mostly domestic (\code{mlab\_server.ipynb}). Applying 25\,ms to NDT7 gives $\sim$0\% almost everywhere (sensitivity slide), so the NDT7 cloud-gaming check is bandwidth only.}
+\end{frame}
+
+% =============================================================== F. speed & operators
+\begin{frame}{Capital vs national mean download}
+\sect{s-speed}{F. Speed \& operators}
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.0cm, yticklabels at=edge left},
+  tech, width=0.52\textwidth, height=4.7cm, xmode=log, xmajorgrids, xminorgrids=false,
+  ytick=data, yticklabels from table={data/capital.csv}{cc}, y dir=reverse,
+  enlarge y limits=0.07, xlabel={mean download (Mbps, log)}, table/col sep=comma,
+  log ticks with fixed point]
+\nextgroupplot[title={(a) Ookla}, xmin=15, xmax=500, xtick={20,50,100,200,400}]
+  \addplot[draw=none,mark=none,error bars/.cd,x dir=plus,x explicit,error mark=none,error bar style={ink!25,line width=2.4pt}] table[x=ookla_lo,y=i,x error=ookla_span]{data/capital.csv};
+  \addplot[only marks,mark=*,mark size=2.4pt,ookla] table[x=ookla_cap,y=i]{data/capital.csv};
+  \addplot[only marks,mark=o,mark size=2.4pt,ink,thick] table[x=ookla_nat,y=i]{data/capital.csv};
+\nextgroupplot[title={(b) M-Lab NDT7}, xmin=10, xmax=300, xtick={10,20,50,100,200}]
+  \addplot[draw=none,mark=none,error bars/.cd,x dir=plus,x explicit,error mark=none,error bar style={ink!25,line width=2.4pt}] table[x=ndt7_lo,y=i,x error=ndt7_span]{data/capital.csv};
+  \addplot[only marks,mark=*,mark size=2.4pt,ndt] table[x=ndt7_cap,y=i]{data/capital.csv};
+  \addplot[only marks,mark=o,mark size=2.4pt,ink,thick] table[x=ndt7_nat,y=i]{data/capital.csv};
+\end{groupplot}
+\end{tikzpicture}
+\capt{\fig{6}: Filled: capital province; open: national mean. Capitals: Bangkok Metropolis, Ha Noi, NCR, Phnom Penh, Vientiane Capital, Kuala Lumpur, Yangon, Jakarta; Singapore = Central Region (no single capital province). Ookla: SG 361 vs 395, TH 299 vs 277, ID 63 vs 41 (largest ratio, 1.5); fastest/slowest capital SG 361 / MM 22\,Mbps = 16.4$\times$. SG and MM capitals sit slightly below their national means.}
+\end{frame}
+
+\begin{frame}{Mean fixed download by country (Ookla)}
+\centering
+\includegraphics[width=0.48\textwidth]{../paper/figures/image1.png}\hfill%
+\includegraphics[width=0.48\textwidth]{../paper/figures/image2.png}
+\capt{\fig{7}: paper Fig.~1. Left: national mean fixed download per country. Right: capital vs national (same data as the capital slide). SG $\sim$400\,Mbps at the top, MM $\sim$25 at the bottom.}
+\end{frame}
+
+\begin{frame}{Fixed vs mobile (Ookla)}
+\centering
+\includegraphics[width=0.48\textwidth]{../paper/figures/image3.png}\hfill%
+\includegraphics[width=0.48\textwidth]{../paper/figures/image4.png}
+\capt{\fig{8}: paper Fig.~2. Fixed beats mobile almost everywhere: SG $\sim$400 vs $\sim$190\,Mbps (2.1$\times$), TH largest gap 3.2$\times$ ($\sim$275 vs $\sim$85). KH, LA, ID near parity (1.1--1.4$\times$). Myanmar is the only country where mobile is faster (0.8$\times$): a mobile-first market. All application results in this deck are fixed broadband.}
+\end{frame}
+
+\begin{frame}{Top five provinces per country}
+\centering
+\includegraphics[height=0.7\textheight]{../paper/figures/image5.png}
+\capt{\fig{9}: paper Fig.~3. Hatched bars: province with $<$5\% of national tests (low sample). SG North Region 416\,Mbps; Thailand's top five are provinces around Bangkok, all low-sample; KL 212, NCR 160\,Mbps.}
+\end{frame}
+
+\begin{frame}{Growth of median provincial download}
+\centering
+\includegraphics[width=0.85\textwidth,height=0.6\textheight,keepaspectratio]{../paper/figures/image6.png}
+\capt{\fig{10}: paper Fig.~4. Median provincial fixed download per quarter. SG $\sim$280 $\to$ $\sim$550\,Mbps; TH $\sim$200 $\to$ $\sim$300; VN accelerates to meet MY above 200; PH $\sim$100 $\to$ $\sim$120; KH, LA, ID, MM roughly double from $\sim$20--30 to $\sim$55--60\,Mbps. Median of provinces (each province counts once), unlike the test-weighted means elsewhere.}
+\end{frame}
+
+\begin{frame}{Fastest major operator per country (M-Lab NDT7)}
+\centering
+\includegraphics[width=0.9\textwidth,height=0.6\textheight,keepaspectratio]{../paper/figures/image7.png}
+\capt{\fig{11}: paper Fig.~5. Major = test share $\geq$5\%. Fixed: MyRepublic SG 300\,Mbps (7\%), TIME MY 196 (13\%), AIS TH 126 (23\%); others $<$100, down to Global Technology MM 23. Cellular is compressed: Singtel 104, Maxis 53, the rest 22--39\,Mbps. Operators grouped by ASN, so these are NDT7 numbers (Ookla tiles carry no operator); not comparable with Ookla speeds elsewhere in this deck.}
+\end{frame}
+
+\begin{frame}{Most-used operator per country (M-Lab NDT7)}
+\centering
+\includegraphics[width=0.9\textwidth,height=0.6\textheight,keepaspectratio]{../paper/figures/image8.png}
+\capt{\fig{12}: paper Fig.~6. Most tests ($n$). Fixed: Singtel Fibre 176\,Mbps, True TH 115, TM MY 113, Viettel 71, PLDT 61 ($n$=48.6M), down to Telkom ID 19 ($n$=67.2M) and Mytel MM 10. Cellular: 19--45\,Mbps outside Singapore (104). The operator most people use is often far from the fastest. NDT7 data: Telkom's $n$ = 67.2M exceeds all Ookla fixed tests for Indonesia.}
+\end{frame}
+
+\begin{frame}{Pass rate per quarter, all four applications (paper)}
+\centering
+\includegraphics[width=0.4\textwidth]{../paper/figures/image9.png}\hspace{2mm}%
+\includegraphics[width=0.4\textwidth]{../paper/figures/image10.png}\\[1mm]
+\includegraphics[width=0.4\textwidth]{../paper/figures/image11.png}\hspace{2mm}%
+\includegraphics[width=0.4\textwidth]{../paper/figures/image12.png}
+\capt{\fig{13}: paper Fig.~7. Voice and HD $\approx$100\% every quarter; only dips: TH 99.8\% (Q2\,2024) and MM 53.6\% (Q2\,2025), both from latency. UHD: KH, LA, ID dip in 2023 then reach 100\% by Q2\,2024; MM swings 9.0--100\%.}
+\end{frame}
+
+% =============================================================== G. robustness
+\begin{frame}{Sensitivity: do the conclusions survive other choices? \supp}
+\sect{s-rob}{G. Robustness}
+\centering
+\pgfplotstabletypeset[
+  columns={cc,o_cg_full,o_cg_half,o_uhd25,o_uhd15,n_uhd25,n_uhd15,n_cg_bw,n_cg_lat},
+  columns/cc/.style={column name=, column type=l},
+  columns/o_cg_full/.style={column name={\shortstack{\color{ookla}CG\\full RTT}}, column type=r},
+  columns/o_cg_half/.style={column name={\shortstack{\color{ookla}CG\\$\frac12$ RTT}}, column type=r},
+  columns/o_uhd25/.style={column name={\shortstack{\color{ookla}UHD\\25\,Mbps}}, column type=r},
+  columns/o_uhd15/.style={column name={\shortstack{\color{ookla}UHD\\15\,Mbps}}, column type=r},
+  columns/n_uhd25/.style={column name={\shortstack{\color{ndt}UHD\\25\,Mbps}}, column type=r},
+  columns/n_uhd15/.style={column name={\shortstack{\color{ndt}UHD\\15\,Mbps}}, column type=r},
+  columns/n_cg_bw/.style={column name={\shortstack{\color{ndt}CG\\bw only}}, column type=r},
+  columns/n_cg_lat/.style={column name={\shortstack{\color{ndt}CG\\+25\,ms}}, column type=r},
+  font=\footnotesize,
+]{data/sensitivity.csv}
+\capt{Pass rate (\%), fixed broadband, pooled. Blue = Ookla, orange = NDT7. CG = cloud gaming.
+\textbf{$\frac12$ RTT} (as in [1]): every country rises at most 7\,pts; the KH/LA/ID/MM gap stays.
+\textbf{UHD at 15\,Mbps} (Netflix's current figure): Ookla UHD gaps vanish (MM 22.1 $\to$ 98.5), so UHD is a tier boundary, not a finding.
+\textbf{NDT7 with the 25\,ms check}: $\sim$0 nearly everywhere, which only reflects offshore servers; hence bandwidth only.}
+\end{frame}
+
+\begin{frame}{Do the two sources agree? \supp}
+\begin{columns}[T]
+\begin{column}{0.5\textwidth}
+\small
+\textbf{Same split, different levels}
+\begin{itemize}\small
+  \item Both put SG, VN, TH, MY, PH above 89\% for cloud gaming bandwidth, and KH, LA, ID, MM well below
+  \item Spearman rank correlation of UHD pass rate across the 9 countries, Ookla vs NDT7: $\rho = 0.89$, $p = 0.001$
+  \item NDT7 is lower in the bottom group even on the easier bandwidth-only test: KH 64.9 $\to$ 0.0, ID 35.6 $\to$ 0.4
+\end{itemize}
+\end{column}
+\begin{column}{0.46\textwidth}
+\small
+\textbf{Why NDT7 reads lower}
+\begin{itemize}\small
+  \item Single TCP stream vs Ookla's parallel streams [7]
+  \item Off-net servers, often abroad: the path includes international transit
+  \item So NDT7 is closer to what one app flow to a foreign service sees; Ookla is closer to line capacity
+\end{itemize}
+\vspace{4pt}
+\textbf{Answer at the poster:} ``We never average them. The ranking agrees; the level differs by design.''
+\end{column}
+\end{columns}
+\capt{Spearman from \code{outputs/stat\_tests/summary.json} ($n$ = 9 countries). Capital vs national also agrees in direction except Vietnam in NDT7 (Ha Noi 56 vs national 69\,Mbps).}
+\end{frame}
+
+\begin{frame}{Statistical tests (descriptive) \supp}
+\small
+\begin{itemize}
+  \item \textbf{Kruskal--Wallis}, province-quarter mean download across the 9 countries (Ookla, $n$ = 3,222): $H$ = 2,810, $p \approx 0$.
+  Countries differ; but the 12 quarters of one province are not independent, so treat $p$ as descriptive.
+  \item \textbf{Pairwise Mann--Whitney U}, 36 pairs, Holm-corrected: \code{outputs/stat\_tests/mannwhitney\_pairwise.csv}.
+  \item \textbf{OLS}: province mean download $\sim$ log GDP per capita + log density + country fixed effects, robust SE ($n$ = 270 provinces, one row each; $R^2$ = 0.966).
+  \begin{itemize}\footnotesize
+    \item log GDP: +15.5\,Mbps per log unit ($p<10^{-5}$); log density: +4.9 ($p<10^{-4}$)
+    \item \textbf{Caveat}: GDP is one national value in SG, KH, LA, MM, so the country dummy absorbs it there. The GDP effect is \textbf{within VN, TH, MY, PH, ID} only, Country dummies alone give $R^2$ = 0.953: GDP and density add only 0.014.
+  \end{itemize}
+\end{itemize}
+\capt{Use: ``richer and denser provinces are faster within the same country''. Do not use: ``GDP explains 97\% of speed''.}
+\end{frame}
+
+% =============================================================== H. peak hour
+\begin{frame}{Peak hour: busy-hour slowdown (NDT7, fixed) \supp}
+\sect{s-peak}{H. Peak hour}
+\begin{columns}[T]
+\begin{column}{0.52\textwidth}
+\centering
+\pgfplotstabletypeset[
+  columns={cc,busy_hour,evening_share,degr_med,rtt_ratio,verdict},
+  columns/cc/.style={column name=, column type=l},
+  columns/busy_hour/.style={column name={\shortstack{busy\\hour}}, column type=r},
+  columns/evening_share/.style={column name={\shortstack{evening\\share \%}}, column type=r},
+  columns/degr_med/.style={column name={\shortstack{tput\\busy/off}}, column type=r},
+  columns/rtt_ratio/.style={column name={\shortstack{RTT\\busy/off}}, column type=r},
+  columns/verdict/.style={column name=verdict, column type=l},
+  font=\scriptsize,
+]{data/peakhour.csv}
+\end{column}
+\begin{column}{0.44\textwidth}
+\small
+\textbf{Method} (after [1], Germany: 20--22\,h)
+\begin{itemize}\footnotesize
+  \item NDT7 per-test timestamps, local hour, \textbf{weekdays only}
+  \item busy window 19--22\,h vs off-peak 03--05\,h
+  \item tput ratio = n-weighted mean of hourly \emph{medians}, busy / off-peak (not a median of the window)
+  \item ``congestion'' needs all three: busiest hour in the evening (18--23), throughput falls, RTT rises
+\end{itemize}
+\textbf{Reading}: in 6 countries the busy-hour throughput ratio is 0.46--0.89 of night-time, with RTT up; PH strongest (0.46, RTT $\times$1.43). SG shows no congestion. VN and KH peak at midday, so not counted.
+\end{column}
+\end{columns}
+\capt{Ookla Open Data has no time-of-day field, so this uses NDT7 only. Ratios cancel the constant distance to the server, but NDT7 paths often cross borders, so a busy-hour slowdown may sit in international transit, not the access ISP. Source: \code{scripts/peakhour\_flags.py}.}
+\end{frame}
+
+% =============================================================== I. limitations
+\begin{frame}{Limitations}
+\sect{s-lim}{I. Limits \& refs}
+\small
+\begin{columns}[T]
+\begin{column}{0.49\textwidth}
+\begin{itemize}\small
+  \item \textbf{Sampling bias}: user-initiated tests over-represent people who run speed tests, often when something feels wrong [8]
+  \item \textbf{Means}: a province-quarter mean hides users below the threshold inside it
+  \item \textbf{Ookla tiles}: no time of day, no per-test spread, server near the user (optimistic)
+  \item \textbf{NDT7 geolocation} is IP-based: province is approximate; thin coverage in KH, LA
+\end{itemize}
+\end{column}
+\begin{column}{0.49\textwidth}
+\begin{itemize}\small
+  \item \textbf{Thresholds}: compiled by [1]; 25\,ms is [1]'s reading of a small LAN user study [6]; UHD figure has since dropped to 15\,Mbps
+  \item \textbf{TCP vs UDP}: speed tests use TCP; voice and cloud gaming use RTP/UDP (as [1] notes)
+  \item \textbf{Upload not checked}; jitter and loss not available in Ookla tiles
+  \item \textbf{Fixed broadband only} for application results; Myanmar is mobile-first, so fixed understates its access
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Open questions and next steps}
+\small
+\textbf{Open questions (to answer with the team before quoting)}
+\begin{itemize}\small
+  \item Why Q1\,2023--Q4\,2025? Not stated in the paper (likely: the most recent 12 complete quarters at analysis time).
+  \item The 760.6\,M $\to$ 434.1\,M NDT7 step: which filters account for it.
+  \item Whether bottleneck, latency, sensitivity and peak-hour results go into the camera-ready paper.
+\end{itemize}
+\vspace{4pt}
+\textbf{Where we would like perspectives}
+\begin{itemize}\small
+  \item Server placement: where are Ookla and M-Lab servers in each SEA country? (explains latency, and NDT7's lower speeds)
+  \item Myanmar: low-latency places are slow and fast places have high latency; is that ISP, technology or measurement?
+  \item Better ground truth: ISP-side or regulator data we could validate against
+\end{itemize}
+\vspace{4pt}
+\textbf{Next steps}: per-test spread (share of users, not of province-quarters); upload and jitter; mobile application pass rates; UDP-based measurements.
+\end{frame}
+
+\begin{frame}{Ethics and data}
+\small
+\begin{itemize}
+  \item Only public, already aggregated or anonymised datasets (Ookla Open Data, M-Lab NDT7 via BigQuery); no new data from individuals.
+  \item NDT7 includes client IPs. We do not publish them or use them to re-identify anyone; IPs sent to ip-api.com for ASN and flags are not retained.
+  \item Results are shown per province and country, never per user or IP.
+  \item Code and processed province-quarter tables: \code{github} repository and the interactive explorer (QR on the poster).
+\end{itemize}
+\capt{Wording follows the paper's Ethics and Privacy Statement.}
+\end{frame}
+
+\begin{frame}{References}
+\tiny
+\begin{enumerate}\setlength{\itemsep}{1pt}
+  \item[{[1]}] R. Lübben, N. Misfeld. Exploring the Measurement Lab Open Dataset for Internet Performance Evaluation: The German Internet Landscape. \emph{Electronics} 11(1):162, 2022. doi:10.3390/electronics11010162
+  \item[{[2]}] Ookla. Speedtest Global Index, June 2026 (speedtest.net/global-index); Speedtest by Ookla Global Fixed and Mobile Network Performance Maps (github.com/teamookla/ookla-open-data)
+  \item[{[3]}] Measurement Lab. NDT7 data, BigQuery. measurementlab.net/data
+  \item[{[4]}] ITU-T. Recommendation G.114: One-way transmission time, 2003.
+  \item[{[5]}] A. Di Domenico, G. Perna, M. Trevisan, L. Vassio, D. Giordano. A Network Analysis on Cloud Gaming: Stadia, GeForce Now and PSNow. \emph{Network} 1(3):247--260, 2021. doi:10.3390/network1030015
+  \item[{[6]}] S. Flinck Lindström, M. Wetterberg, N. Carlsson. Cloud Gaming: A QoE Study of Fast-paced Single-player and Multiplayer Gaming. IEEE/ACM UCC 2020, pp. 34--45. doi:10.1109/UCC48980.2020.00023
+  \item[{[7]}] K. MacMillan, T. Mangla, J. Saxon, N. P. Marwell, N. Feamster. A Comparative Analysis of Ookla Speedtest and Measurement Lab's NDT7. \emph{Proc. ACM Meas. Anal. Comput. Syst.} 7(1), 2023.
+  \item[{[8]}] X. Deng et al. Comparing Broadband ISP Performance Using Big Data from M-Lab. arXiv:2101.09795, 2021.
+  \item[{[9]}] P. Gill, C. Diot, L. Y. Ohlsen, M. Mathis, S. Soltesz. M-Lab: User Initiated Internet Data for the Research Community. \emph{ACM SIGCOMM CCR}, 2022.
+  \item[{[10]}] D. Runfola et al. geoBoundaries: A Global Database of Political Administrative Boundaries. \emph{PLOS ONE}, 2020.
+  \item[{[11]}] GADM Database of Global Administrative Areas, version 4.1, 2022. gadm.org
+  \item[{[12]}] ip-api.com, IP geolocation API.
+  \item[{[13]}] Thailand Consumer Council. Consumer survey after the TRUE--DTAC merger, $n$ = 2,924, 2023.
+  \item[{[14]}] Netflix Help Center. Internet connection speed recommendations. help.netflix.com/node/306
+\end{enumerate}
+\capt{[1]--[6] use the same numbers as the poster.}
+\end{frame}
+
+% =============================================================== appendix
+\begin{frame}{Appendix: Myanmar, download vs latency \supp}
+\hypertarget{s-app}{}
+\centering
+\begin{tikzpicture}
+\begin{axis}[tech, width=0.8\textwidth, height=5.1cm, xmode=log, ymode=log,
+  xmin=4, xmax=150, ymin=5, ymax=400, grid=major,
+  xlabel={$d_{p,q}$: mean download (Mbps, log)}, ylabel={$\ell_{p,q}$: latency, full RTT (ms, log)},
+  xtick={5,10,25,44,100}, xticklabels={5,10,25,44,100},
+  ytick={10,25,50,100,200}, yticklabels={10,25,50,100,200},
+  table/col sep=comma, clip=false]
+  \fill[pass,opacity=.12] (axis cs:44,5) rectangle (axis cs:150,25);
+  \node[font=\scriptsize\bfseries,color=pass,align=center] at (axis cs:81,11) {$d\geq44 \wedge \ell\leq25$\\$n=0$};
+  \draw[ndt,thick,dashed] (axis cs:44,5) -- (axis cs:44,400);
+  \draw[ndt,thick,dashed] (axis cs:4,25) -- (axis cs:150,25);
+  \addplot[only marks,mark=*,mark size=1.5pt,ookla!40,
+    restrict expr to domain={\thisrow{yangon}}{0:0}] table[x=dl,y=lat]{data/myanmar_pq.csv};
+  \addplot[only marks,mark=square*,mark size=2pt,ookla,
+    restrict expr to domain={\thisrow{yangon}}{1:1}] table[x=dl,y=lat]{data/myanmar_pq.csv};
+  \node[annot,anchor=west] (y) at (axis cs:4.3,6.6) {$\blacksquare$ Yangon: $\ell$ 7--18\,ms,\\$d\leq$40.2\,Mbps};
+  \draw[-{Stealth[length=4pt]},ink] (y.east) -- (axis cs:24,9);
+  \node[annot,anchor=north west] at (axis cs:4.3,390) {$\ell\leq25$: $n=50$, max $d$ 40.2\,Mbps};
+  \node[annot,anchor=north west] at (axis cs:52,390) {$d\geq44$: $n=28$, $\ell\in[26,144]$\,ms};
+\end{axis}
+\end{tikzpicture}
+\capt{\fig{14}: Ookla, Myanmar, fixed, $n$ = 150 province-quarters. Low-latency places are slow; fast places have high latency; none has both. With $\frac12$ RTT as in [1], 5 of 150 pass. Yangon (47\% of Myanmar's tests) has the latency and needs $\sim$10\% more bandwidth. Open on request only.}
+\end{frame}
+
+\begin{frame}{Appendix: numbers cheat sheet}
+\scriptsize
+\begin{columns}[T]
+\begin{column}{0.32\textwidth}
+\textbf{Scale}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item 990\,M tests: Ookla 229.4\,M + NDT7 760.6\,M
+  \item 9 countries, 12 quarters
+  \item 3,222 / 2,539 reliable province-quarters
+  \item Filter: $\geq$100 tests ($\wedge$ $\geq$5 tiles, Ookla)
+  \item ID largest, LA smallest in both
+\end{itemize}
+\textbf{Thresholds}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item Voice 64\,Kbps, 200\,ms
+  \item HD 5, UHD 25\,Mbps
+  \item Cloud gaming 44\,Mbps, 25\,ms
+  \item Stadia 4K avg 44\,Mbit/s; 1080p 29
+\end{itemize}
+\end{column}
+\begin{column}{0.32\textwidth}
+\textbf{Cloud gaming pass (Ookla / NDT7$^\dagger$)}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item SG 100 / 99.7, VN 100 / 89.7
+  \item TH 99.5 / 99.5, MY 97.6 / 98.1
+  \item PH 92.6 / 98.1, KH 64.9 / 0.0
+  \item LA 64.2 / 18.2, ID 35.6 / 0.4
+  \item MM 0.0 / 0.2
+\end{itemize}
+\textbf{Trend (Ookla CG)}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item ID 13.0 (Q1\,23) $\to$ 91.0 (Q4\,25)
+  \item LA 0 $\to$ 100, KH 0 $\to$ 88.9
+\end{itemize}
+\end{column}
+\begin{column}{0.32\textwidth}
+\textbf{Capital vs national (Ookla, Mbps)}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item SG 361/395, TH 299/277, MY 212/195
+  \item VN 161/160, PH 160/132, ID 63/41
+  \item KH 56/53, LA 56/51, MM 22/25
+  \item fastest/slowest capital 16.4$\times$
+\end{itemize}
+\textbf{Latency (Ookla / NDT7, ms)}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item SG 5/36, TH 8/87, MM 33/125
+\end{itemize}
+\textbf{Bottleneck}: latency-only $\leq$7.1\%; bandwidth-only up to 71.1\% (MM)
+\end{column}
+\end{columns}
+\capt{$^\dagger$NDT7 cloud gaming = bandwidth only. All pooled Q1\,2023--Q4\,2025, fixed broadband, test-weighted.}
+\end{frame}
+
+\end{document}

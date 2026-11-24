@@ -169,6 +169,12 @@ the sources that actually establish each number. Traced from their reference lis
 > A QoE Study of Fast-paced Single-player and Multiplayer Gaming*. IEEE/ACM UCC 2020, Leicester, UK,
 > pp. 34–45.
 
+**Primary-source check, 2026-11-23** (read the papers, not just Lübben & Misfeld's summary):
+- Lübben & Misfeld p. 1: "mouth-to-ear latency below 200 ms, see [1] … in [2] 44 Mbps are reported for an UHD video stream and a negative impact on the user experience is measurable for a latency of about 25 ms [3]." p. 16: they approximate latency "with half of the RTT".
+- Di Domenico §4.4 (arXiv 2012.06774 v4): Stadia 720p/1080p/4K average bitrate is 11/29/44 Mbit/s. §4.5: 4K needs more than 44 Mbit/s. **Verified.**
+- Flinck Lindström (author PDF ida.liu.se/~nikca89/papers/ucc20.pdf): added end-to-end latency of 0, 25, 50 … 200 ms via Clumsy over a LAN; 2 players, 2 games. **No 25 ms threshold is stated anywhere**; 25 ms is the smallest tested step. Figure 3 shows a median normalized in-game score of about 0.9 at +25 ms and about 0.75 at +50 ms. So "measurable at ~25 ms" is Lübben's reading of that figure. Say "added delay of 25 ms already lowered in-game scores", not "the threshold found by [7]".
+- G.114 not opened (ITU download). 200 ms is Lübben's figure citing G.114, not G.114's headline number (which is 150 ms preferred, 400 ms limit, from memory). Attribute it to [1].
+
 > **HD 5 Mbps and UHD 25 Mbps** — Netflix Help Center, *Netflix-recommended internet speeds*.
 > https://help.netflix.com/en/node/306 — note Lübben & Misfeld assert this in prose with **no numbered
 > citation**, the only threshold in their table lacking one.

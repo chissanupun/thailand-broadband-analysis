@@ -1,0 +1,231 @@
+% AINTEC 2026 lightning talk (poster P2), 16:9 Beamer, technical layout:
+% topic-only headings, figures carry the result, captions carry method facts (n, units, source, aggregation).
+% Build:  cd docs/talk && python3 ../../scripts/build_talk_data.py && pdflatex aintec2026-lightning.tex (x2)
+% Every plotted number comes from data/*.csv, written by scripts/build_talk_data.py.
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme[progressbar=none,numbering=fraction]{metropolis}
+\usepackage[sfdefault,lining]{FiraSans}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs,amsmath,amssymb,tabularx,array}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\usepackage{pgfplots,pgfplotstable}
+\usepgfplotslibrary{groupplots,colorbrewer}
+\usetikzlibrary{positioning,calc,arrows.meta,fit,shapes.geometric}
+\pgfplotsset{compat=1.18}
+
+\definecolor{ookla}{HTML}{3F4BB8}
+\definecolor{ndt}{HTML}{F5792A}
+\definecolor{ink}{HTML}{1B1F4B}
+\definecolor{muted}{HTML}{5A6190}
+\definecolor{grid}{HTML}{E3E7FB}
+\definecolor{pass}{HTML}{2E7D32}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{frametitle}{fg=ink,bg=white}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamertemplate{frametitle}{\vspace*{6pt}\begin{minipage}{\textwidth}\raggedright\insertframetitle\end{minipage}\par\vspace{3pt}{\color{grid}\rule{\textwidth}{0.8pt}}}
+\setbeamertemplate{frame footer}{\color{muted}AINTEC 2026 $\cdot$ Poster P2}
+
+\newcommand{\capt}[1]{\par\vspace{3pt}{\raggedright\scriptsize\color{muted}#1\par}}
+\newcommand{\refs}[1]{\vfill{\tiny\color{muted}#1}}
+\newcommand{\fig}[1]{\textbf{\color{ink}Fig.~#1}}
+\newcommand{\code}[1]{{\ttfamily\footnotesize #1}}
+
+\pgfplotsset{
+  tech/.style={
+    axis line style={muted}, tick style={muted}, tick label style={font=\scriptsize,color=ink},
+    label style={font=\scriptsize,color=ink}, title style={font=\small\bfseries,color=ink},
+    major grid style={grid},
+  },
+}
+\tikzset{
+  annot/.style={font=\scriptsize,color=ink,align=left},
+  ds/.style={cylinder,shape border rotate=90,aspect=0.16,draw=#1,line width=0.9pt,fill=#1!7,
+    minimum width=2.35cm,minimum height=1.45cm,align=center,font=\scriptsize,inner sep=1pt},
+  stage/.style={draw=#1,line width=0.7pt,rounded corners=2pt,fill=#1!6,align=left,font=\scriptsize,
+    text width=2.28cm,minimum height=1.3cm,inner sep=3pt},
+  flow/.style={-{Stealth[length=4pt]},muted,line width=0.7pt},
+}
+
+\begin{document}
+
+% ---------------------------------------------------------------- 1. title (plain)
+\begin{frame}[plain]
+\centering\vfill
+{\LARGE\bfseries Internet Landscape Study of\\[2pt] Southeast Asian Countries\par}
+\vspace{8pt}
+{\normalsize\color{muted}Application-level broadband performance from 990\,M crowdsourced tests\\
+Ookla Open Data + M-Lab NDT7 $\cdot$ 9 countries $\cdot$ province $\times$ quarter $\cdot$ 2023--2025\par}
+\vspace{18pt}
+{\small Chissanupun Athiwarikanon $\cdot$ Kunanont Malayanont $\cdot$ Pakkapon Pattanakul $\cdot$ Sukumal Kitisin\\[2pt]
+Kasetsart University, Thailand\\[2pt]
+AINTEC 2026, Poster P2\par}
+\vfill
+\includegraphics[height=0.9cm]{../poster/logos/cnc-logo-transparent.png}\hspace{6mm}%
+\includegraphics[height=0.9cm]{../poster/logos/ku-logo-transparent.png}\hspace{6mm}%
+\includegraphics[height=0.9cm]{../poster/logos/aintec-logo-transparent.png}
+\vspace{6pt}
+\end{frame}
+
+% ---------------------------------------------------------------- 2. gap
+\begin{frame}{ISP-side vs customer-side data}
+\centering
+\begin{tikzpicture}[x=1.75cm,y=1cm]
+  \fill[grid!60] (4,-0.05) rectangle (7,2.55);
+  \node[font=\scriptsize\bfseries,ink,anchor=north] at (5.5,2.5) {study window: Q1\,2023 -- Q4\,2025 (12 quarters)};
+  \draw[muted,thick,->] (0,0) -- (7.3,0);
+  \foreach \y in {0,...,7} {\pgfmathtruncatemacro{\yr}{2019+\y}\draw[muted] (\y,0.08)--(\y,-0.08) node[below,font=\scriptsize,ink]{\yr};}
+  \draw[muted,dashed,line width=0.8pt,rounded corners=2pt] (0,1.45) rectangle (3.9,1.95);
+  \node[annot,anchor=west,color=muted] at (0.08,1.7) {ISP-side: operator monitoring, per ISP, not public};
+  \fill[ookla] (0,0.25) rectangle (7,0.65);
+  \node[font=\scriptsize\bfseries,white,anchor=west] at (0.08,0.45) {Ookla Open Data [2]: quarterly z16 tiles, data from Q1\,2019};
+  \fill[ndt] (1.13,0.85) rectangle (7,1.25);
+  \node[font=\scriptsize\bfseries,white,anchor=west] at (1.21,1.05) {M-Lab NDT7 [3]: one row per test, data since 2020-02-18};
+\end{tikzpicture}
+\capt{\fig{1}: Data availability by source. Both open datasets are customer-side (client-initiated tests) and use one method across all 9 countries.}
+\refs{[2] Ookla Open Data, github.com/teamookla/ookla-open-data \quad [3] M-Lab NDT7, measurementlab.net}
+\end{frame}
+
+% ---------------------------------------------------------------- 3. pipeline
+% Row counts (3,222 / 2,539) = rows in data/exports/*province_quarterly.csv over the 9 countries (all is_reliable).
+\begin{frame}{Data pipeline}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  op/.style={draw=ink,line width=0.6pt,fill=white,minimum width=2.0cm,minimum height=1.0cm,align=center,font=\scriptsize,inner sep=2pt},
+  e/.style={-{Stealth[length=4pt]},ink,line width=0.6pt},
+  u/.style={font=\tiny\ttfamily,color=muted,above=1pt,midway},
+  lane/.style={font=\scriptsize\bfseries,rotate=90,anchor=south},
+  ]
+  % ---- Ookla lane
+  \node[ds=ookla] (o0) at (0,1.2) {\textbf{Ookla}\\\textbf{Open Data}\\229.4\,M tests};
+  \node[op] (o1) at (3.2,1.2) {\textbf{bbox clip}\\[1pt]{\tiny 9 countries}};
+  \node[op] (o2) at (6.2,1.2) {\textbf{spatial join}\\[1pt]{\tiny\ttfamily PIP(tile, ADM1)}};
+  \node[op] (o3) at (9.2,1.2) {\textbf{group by} $(p,q)$\\[1pt]{\tiny $\sum n\,d \,/\, \sum n$}};
+  \node[op] (o4) at (12.2,1.2) {\textbf{filter}\\[1pt]{\tiny\ttfamily tests$\geq$100 $\wedge$}\\{\tiny\ttfamily n\_tiles$\geq$5}};
+  \node[font=\tiny\ttfamily,color=muted,anchor=north] at (0,0.4) {s3://ookla-open-data/parquet};
+  % ---- NDT7 lane
+  \node[ds=ndt] (n0) at (0,-1.35) {\textbf{M-Lab}\\\textbf{NDT7}\\760.6\,M tests};
+  \node[op] (n1) at (3.2,-1.35) {\textbf{clean}\\[1pt]{\tiny\ttfamily tput>0 $\wedge$ dur>0}};
+  \node[op] (n2) at (6.2,-1.35) {\textbf{IP enrich}\\[1pt]{\tiny ip-api: ASN, mobile/}\\{\tiny hosting $\to$ keep fixed}};
+  \node[op] (n3) at (9.2,-1.35) {\textbf{spatial join}\\[1pt]{\tiny\ttfamily PIP(client, GADM4.1)}\\{\tiny\ttfamily + sjoin\_nearest}};
+  \node[op] (n4) at (12.2,-1.35) {\textbf{group by + filter}\\[1pt]{\tiny $(p,q)$,}\\{\tiny\ttfamily tests$\geq$100}};
+  \node[font=\tiny\ttfamily,color=muted,anchor=north] at (0,-2.15) {measurement-lab.ndt.unified\_downloads};
+  % ---- edges with data units
+  \draw[e] (o0) -- node[u]{tiles} (o1);  \draw[e] (o1) -- node[u]{tiles} (o2);
+  \draw[e] (o2) -- node[u]{tile, $p$} (o3); \draw[e] (o3) -- node[u]{$(p,q)$} (o4);
+  \draw[e] (n0) -- node[u]{tests} (n1);  \draw[e] (n1) -- node[u]{tests} (n2);
+  \draw[e] (n2) -- node[u]{fixed} (n3); \draw[e] (n3) -- node[u]{test, $p$} (n4);
+  % ---- output schema (columns as in data/exports/*province_quarterly.csv)
+  \node[draw=ink,line width=0.8pt,inner sep=3pt,font=\tiny\ttfamily,anchor=west] (t) at (14.3,-0.07) {%
+    \renewcommand{\arraystretch}{1.05}%
+    \begin{tabular}{@{}l@{\hspace{6pt}}l@{}}
+      \multicolumn{2}{@{}l}{\normalfont\scriptsize\bfseries province\_quarter} \\ \hline
+      province & STRING \\ quarter & STRING \\ avg\_d\_mbps & FLOAT \\ avg\_u\_mbps & FLOAT \\
+      avg\_lat\_ms\_wt & FLOAT \\ total\_tests & INT \\ n\_tiles & INT \\ is\_reliable & BOOL
+    \end{tabular}};
+  \draw[e] (o4.east) -- node[u,pos=0.4]{3,222} (o4.east -| t.west);
+  \draw[e] (n4.east) -- node[u,pos=0.4]{2,539} (n4.east -| t.west);
+  \node[font=\tiny,color=muted,anchor=north] at (t.south) {rows per source $\to$ $\mathrm{PR}_{c,a}$};
+\end{tikzpicture}}
+\capt{\fig{2}: Two independent pipelines, one output schema; sources are never pooled. Rows = reliable province-quarters, 9 countries, Q1\,2023--Q4\,2025, fixed broadband. Largest / smallest country: Indonesia 74.2\,M / Laos 875,799 tests (Ookla); Indonesia 367.2\,M / Laos 139,693 (NDT7). Indonesia IP lookup sampled 5 IPs per block ($\sim$27 days $\to$ $\sim$11.5\,h). Operators grouped by ASN.}
+\end{frame}
+
+% ---------------------------------------------------------------- 4. requirements
+\begin{frame}{Application requirements [1, Table 5]}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}lrrY@{}}
+\toprule
+Application & $B_a$ (bandwidth) & $L_a$ (latency) & Source of the number \\
+\midrule
+Voice        & $\geq$ 64\,Kbps & $\leq$ 200\,ms & 64\,Kbps: Table 5 of [1]; 200\,ms mouth-to-ear: ITU-T G.114 [5] \\
+Video (HD)   & $\geq$ 5\,Mbps  & --            & Netflix recommendation (cited in [1]) \\
+Video (UHD)  & $\geq$ 25\,Mbps & --            & Netflix recommendation (cited in [1]) \\
+Cloud gaming & $\geq$ 44\,Mbps & $\leq$ 25\,ms & 44\,Mbps: reported for a UHD cloud-gaming stream [6]; 25\,ms: QoE drops [7] \\
+\bottomrule
+\end{tabularx}
+
+\vspace{6pt}
+Pass rate of country $c$ for application $a$, over its province-quarters $(p,q)$:
+\[
+  \mathrm{PR}_{c,a} \;=\; 100 \cdot \frac{\sum_{(p,q)\in c} n_{p,q}\;\mathbb{1}\!\left[d_{p,q} \ge B_a \,\wedge\, \ell_{p,q} \le L_a\right]}{\sum_{(p,q)\in c} n_{p,q}}
+\]
+\capt{$n_{p,q}$: tests; $d_{p,q}$: test-weighted mean download; $\ell_{p,q}$: mean latency. Ookla latency is full RTT; [1] uses $\tfrac12$ RTT, so our check is stricter.}
+\vspace{-4pt}\refs{[1] Lübben \& Misfeld, Electronics 11(1):162, 2022 \quad [5] ITU-T G.114, 2003 \quad [6] Di Domenico et al., Network 1:247--260, 2021 \quad [7] Flinck Lindström et al., IEEE/ACM UCC 2020}
+\end{frame}
+
+% ---------------------------------------------------------------- 5. pass rate heatmap
+\begin{frame}{Pass rate by application}
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=0.9cm, yticklabels at=edge left},
+  tech, width=0.47\textwidth, height=5.6cm, enlargelimits=false, axis on top,
+  colormap={pr}{rgb255(0cm)=(253,236,222); rgb255(5cm)=(250,250,252); rgb255(10cm)=(140,150,225)},
+  point meta min=0, point meta max=100,
+  xtick={0,1,2,3}, x tick label style={font=\scriptsize\bfseries}, xticklabel pos=upper,
+  ytick={0,...,8}, yticklabels from table={data/passrate.csv}{cc}, y dir=reverse,
+  major tick length=0pt, minor tick length=0pt, axis line style={draw=none}, xmajorgrids=false, ymajorgrids=false,
+  nodes near coords, nodes near coords align=center,
+  nodes near coords style={font=\scriptsize,color=ink,/pgf/number format/.cd,fixed,precision=1},
+  table/col sep=comma]
+\nextgroupplot[title={(a) Ookla}, title style={yshift=12pt}, xticklabels={Voice,HD,UHD,Cloud gaming}]
+  \addplot[matrix plot*, mesh/cols=4, point meta=explicit] table[x=x,y=y,meta=ookla]{data/passrate_long.csv};
+\nextgroupplot[title={(b) M-Lab NDT7}, title style={yshift=12pt}, xticklabels={Voice,HD,UHD,Cloud gaming$^\dagger$}]
+  \addplot[matrix plot*, mesh/cols=4, point meta=explicit] table[x=x,y=y,meta=ndt7]{data/passrate_long.csv};
+\end{groupplot}
+\end{tikzpicture}
+\capt{\fig{3}: $\mathrm{PR}_{c,a}$ (\%), fixed broadband, 12 quarters pooled, test-weighted, reliable province-quarters only. Thresholds from [1, Table 5]. Cell colour: light orange = 0, blue = 100.
+$^\dagger$NDT7 cloud gaming: $\geq$44\,Mbps only; NDT7 RTT is to M-Lab servers, mostly offshore for SEA, so the 25\,ms check is not applied.}
+\end{frame}
+
+% ---------------------------------------------------------------- 6. myanmar zoom
+\begin{frame}{Myanmar: download vs latency}
+\centering
+\begin{tikzpicture}
+\begin{axis}[tech, width=0.8\textwidth, height=5.3cm, xmode=log, ymode=log,
+  xmin=4, xmax=150, ymin=5, ymax=400, grid=major,
+  xlabel={$d_{p,q}$: mean download (Mbps, log)}, ylabel={$\ell_{p,q}$: mean latency, full RTT (ms, log)},
+  xtick={5,10,25,44,100}, xticklabels={5,10,25,44,100},
+  ytick={10,25,50,100,200}, yticklabels={10,25,50,100,200},
+  table/col sep=comma, clip=false]
+  \fill[pass,opacity=.12] (axis cs:44,5) rectangle (axis cs:150,25);
+  \node[font=\scriptsize\bfseries,color=pass,align=center] at (axis cs:81,11) {$d\geq44 \wedge \ell\leq25$\\$n=0$};
+  \draw[ndt,thick,dashed] (axis cs:44,5) -- (axis cs:44,400);
+  \draw[ndt,thick,dashed] (axis cs:4,25) -- (axis cs:150,25);
+  \addplot[only marks,mark=*,mark size=1.5pt,ookla!40,
+    restrict expr to domain={\thisrow{yangon}}{0:0}]
+    table[x=dl,y=lat]{data/myanmar_pq.csv};
+  \addplot[only marks,mark=square*,mark size=2pt,ookla,
+    restrict expr to domain={\thisrow{yangon}}{1:1}]
+    table[x=dl,y=lat]{data/myanmar_pq.csv};
+  \node[annot,anchor=west] (y) at (axis cs:4.3,6.6) {$\blacksquare$ Yangon: $\ell$ 7--18\,ms,\\$d\leq$40.2\,Mbps};
+  \draw[-{Stealth[length=4pt]},ink] (y.east) -- (axis cs:24,9);
+  \node[annot,anchor=north west] at (axis cs:4.3,390) {$\ell\leq25$: $n=50$, max $d$ 40.2\,Mbps};
+  \node[annot,anchor=north west] at (axis cs:52,390) {$d\geq44$: $n=28$, $\ell\in[26,144]$\,ms};
+\end{axis}
+\end{tikzpicture}
+\capt{\fig{4}: Ookla, Myanmar, fixed broadband, $n=150$ reliable province-quarters, Q1\,2023--Q4\,2025. Dashed: cloud-gaming thresholds (44\,Mbps, 25\,ms). With $\tfrac12$ RTT as in [1], $n=5$ fall in the region.}
+\end{frame}
+
+% ---------------------------------------------------------------- 7. capital
+\begin{frame}{Capital vs national mean download}
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.0cm, yticklabels at=edge left},
+  tech, width=0.52\textwidth, height=5.0cm, xmode=log, xmajorgrids, xminorgrids=false,
+  ytick=data, yticklabels from table={data/capital.csv}{cc}, y dir=reverse,
+  enlarge y limits=0.07, xlabel={mean download (Mbps, log)}, table/col sep=comma,
+  log ticks with fixed point]
+\nextgroupplot[title={(a) Ookla}, xmin=15, xmax=500, xtick={20,50,100,200,400}]
+  \addplot[draw=none,mark=none,error bars/.cd,x dir=plus,x explicit,error mark=none,error bar style={ink!25,line width=2.4pt}] table[x=ookla_lo,y=i,x error=ookla_span]{data/capital.csv};
+  \addplot[only marks,mark=*,mark size=2.4pt,ookla] table[x=ookla_cap,y=i]{data/capital.csv};
+  \addplot[only marks,mark=o,mark size=2.4pt,ink,thick] table[x=ookla_nat,y=i]{data/capital.csv};
+\nextgroupplot[title={(b) M-Lab NDT7}, xmin=10, xmax=300, xtick={10,20,50,100,200}]
+  \addplot[draw=none,mark=none,error bars/.cd,x dir=plus,x explicit,error mark=none,error bar style={ink!25,line width=2.4pt}] table[x=ndt7_lo,y=i,x error=ndt7_span]{data/capital.csv};
+  \addplot[only marks,mark=*,mark size=2.4pt,ndt] table[x=ndt7_cap,y=i]{data/capital.csv};
+  \addplot[only marks,mark=o,mark size=2.4pt,ink,thick] table[x=ndt7_nat,y=i]{data/capital.csv};
+\end{groupplot}
+\end{tikzpicture}
+\capt{\fig{5}: Filled: capital province; open: national mean. Fixed broadband, 12 quarters pooled, test-weighted. Capital/national ratio: ID 1.5 (Ookla), 1.3 (NDT7), largest in both; VN in NDT7: 56 vs 69. Ookla max/min capital: SG 361 / MM 22 Mbps (16.4$\times$). Compare within a panel: NDT7 is single-stream.}
+\end{frame}
+
+\end{document}

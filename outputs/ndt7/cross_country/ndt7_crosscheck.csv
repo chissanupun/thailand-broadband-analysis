@@ -1,0 +1,10 @@
+country,tests,pass_voice,pass_video_hd,pass_video_uhd,pass_cloud_gaming,pass_cloud_gaming_bw_only,capital,capital_mean_mbps,national_mean_mbps
+Cambodia,261400,100.0,100.0,82.0,0.0,0.0,Phnom Penh,28.0,27.7
+Indonesia,135260844,100.0,100.0,33.8,0.4,0.4,Jakarta,29.2,21.9
+Laos,37330,98.6,100.0,53.3,0.0,18.2,Vientiane Capital,38.0,34.6
+Malaysia,2214644,100.0,100.0,99.2,11.4,98.1,Kuala Lumpur,114.4,112.2
+Myanmar,1016880,99.4,100.0,0.3,0.0,0.2,Yangon,16.5,16.2
+Philippines,104607087,100.0,100.0,99.9,0.0,98.1,NCR,71.8,68.1
+Singapore,10097941,100.0,100.0,100.0,20.9,99.7,Central Region,182.1,195.9
+Thailand,19990032,99.4,100.0,100.0,0.0,99.5,Bangkok Metropolis,104.1,100.5
+Vietnam,11216873,98.6,100.0,98.5,0.0,89.7,HàNội,55.9,68.6
