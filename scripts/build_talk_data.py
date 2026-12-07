@@ -21,6 +21,7 @@ OOKLA_CAP = {'Thailand': 'Bangkok Metropolis', 'Vietnam': 'Hà Nội', 'Philippi
              'Cambodia': 'Phnom Penh', 'Laos': 'Vientiane Capital', 'Malaysia': 'Kuala Lumpur',
              'Myanmar': 'Yangon', 'Indonesia': 'Jakarta', 'Singapore': 'Central Region'}
 NDT_CAP = dict(OOKLA_CAP, Vietnam='HàNội')
+GFN_BW = (15, 25, 35, 45)  # GeForce NOW tiers (Mbps), see gfn.csv below
 APPS = {'voice': (0.064, 200), 'hd': (5, None), 'uhd': (25, None), 'cg': (44, 25)}
 
 
@@ -32,6 +33,11 @@ def load(path):
 
 def ookla(c):
     f = 'ookla_province_quarterly.csv' if c == 'Thailand' else f'ookla_{c.lower()}_province_quarterly.csv'
+    return load(EXP / f)
+
+
+def ookla_mobile(c):
+    f = 'ookla_mobile_province_quarterly.csv' if c == 'Thailand' else f'ookla_mobile_{c.lower()}_province_quarterly.csv'
     return load(EXP / f)
 
 
@@ -118,6 +124,31 @@ def main():
     # Ookla cloud-gaming pass rate per quarter (x = quarter index)
     write('cg_quarterly.csv', ['x', 'q'] + [SHORT[c] for c in COUNTRIES],
           [[k, q] + [qrows[q][SHORT[c]] for c in COUNTRIES] for k, q in enumerate(quarters)])
+    # GeForce NOW (NVIDIA system requirements page, accessed 2026-11-28): 15 Mbps 720p60, 25 Mbps 1080p60,
+    # 35 Mbps Ultimate 1440p120, 45 Mbps Ultimate 4K120; latency < 80 ms required, < 40 ms recommended (RTT to
+    # an NVIDIA data centre, so compared with Ookla full RTT as is). NDT7: bandwidth only (offshore servers).
+    gfn = []
+    for i, c in enumerate(COUNTRIES):
+        o, d = ookla(c), ndt(c)
+        row = [i, SHORT[c]] + [round(pass_rate(o, bw, lat), 1) for lat in (80, 40) for bw in GFN_BW] \
+            + [round(pass_rate(d, bw, None), 1) for bw in GFN_BW]
+        o_ = dict(zip([f'o{b}_{l}' for l in (80, 40) for b in GFN_BW], row[2:10]))
+        for a, b in zip(GFN_BW, GFN_BW[1:]):
+            assert o_[f'o{a}_80'] >= o_[f'o{b}_80'] and o_[f'o{a}_40'] >= o_[f'o{b}_40'], (c, a, b)
+        for b in GFN_BW:
+            assert o_[f'o{b}_80'] >= o_[f'o{b}_40'], (c, b)
+        assert o_['o25_80'] <= round(pass_rate(o, 25, None), 1) and o_['o25_80'] >= round(pass_rate(o, 44, 25), 1), c
+        gfn.append(row)
+    write('gfn.csv', ['i', 'cc'] + [f'o{b}_{l}' for l in (80, 40) for b in GFN_BW] + [f'n{b}' for b in GFN_BW], gfn)
+    # long format for the pgfplots heatmaps (x = tier index fastest within each country row y);
+    # m80/m40 = Ookla mobile with the same tiers (latency binds on mobile, not on fixed)
+    gl = []
+    for r, c in zip(gfn, COUNTRIES):
+        m = ookla_mobile(c)
+        for j, bw in enumerate(GFN_BW):
+            gl.append([j, r[0], r[2 + j], r[6 + j], r[10 + j],
+                       round(pass_rate(m, bw, 80), 1), round(pass_rate(m, bw, 40), 1)])
+    write('gfn_long.csv', ['x', 'y', 'o80', 'o40', 'n', 'm80', 'm40'], gl)
     # RQ4 peak hour (supplementary): flags from peakhour_flags.py, fixed broadband, weekdays,
     # degr = busy (19-22 h) / off-peak (03-05 h) n-weighted mean of hourly medians
     flags = {r['country']: r for r in csv.DictReader(open(EXP / 'ndt7_peakhour_flags.csv'))

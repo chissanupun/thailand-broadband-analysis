@@ -62,3 +62,11 @@ docs/th/*.docx
 .agents/
 skills-lock.json
 data/ndt7/*/client_ip_*.csv
+docs/paper/*.bbl
+docs/paper/*.blg
+docs/talk/*.aux
+docs/talk/*.log
+docs/talk/*.nav
+docs/talk/*.out
+docs/talk/*.snm
+docs/talk/*.toc
